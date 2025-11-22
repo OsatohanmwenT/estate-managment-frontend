@@ -120,3 +120,51 @@
     @apply bg-background text-foreground;
   }
 }
+
+@layer components {
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .no-scrollbar::-webkit-scrollbar-button {
+    width: 500px;
+  }
+
+  /* Hide scrollbar for IE, Edge, and Firefox */
+  .no-scrollbar {
+    -ms-overflow-style: none; /* IE and Edge */
+    scrollbar-width: none; /* Firefox */
+  }
+
+  /* Custom scrollbar styling */
+  .scrollbar {
+    --scrollbar-width: 5px;
+    --scrollbar-height: 4px;
+    --scrollbar-track-bg: transparent;
+    --scrollbar-thumb-bg: hsla(216 17% 68%);
+    --scrollbar-thumb-radius: 10px;
+    --scrollbar-thumb-hover-bg: hsla(215 16% 47%);
+
+    scrollbar-width: var(--scrollbar-width);
+    padding-right: 4px;
+  }
+
+  .scrollbar::-webkit-scrollbar {
+    width: var(--scrollbar-width);
+    height: var(--scrollbar-height);
+  }
+
+  .scrollbar::-webkit-scrollbar-track {
+    background: var(--scrollbar-track-bg);
+    margin: 8px;
+  }
+
+  .scrollbar::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb-bg);
+    border-radius: var(--scrollbar-thumb-radius);
+  }
+
+  .scrollbar::-webkit-scrollbar-thumb:hover {
+    background: var(--scrollbar-thumb-hover-bg);
+  }
+}

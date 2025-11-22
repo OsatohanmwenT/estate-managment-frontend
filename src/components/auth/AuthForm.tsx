@@ -20,7 +20,9 @@ import PasswordInput from "./PasswordInput";
 import { LoaderCircle } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "~/lib/utils";
-import { TokenStorage } from "~/lib/auth/tokenStorage";
+import * as TokenStorage from "~/lib/auth/tokenStorage";
+import RoleDropdown from "./RoleDropdown";
+import { ROLES } from "~/constants";
 
 interface AuthFormProps<T extends FieldValues> {
   type: "SIGN_IN" | "SIGN_UP";
@@ -55,16 +57,15 @@ const AuthForm = <T extends FieldValues>({
     setIsLoading(true);
     try {
       const result = await onSubmit(data);
-
       if (result.success) {
         if (result.tokens) {
-          TokenStorage.setTokens(
+          await TokenStorage.setTokens(
             result.tokens.accessToken,
             result.tokens.refreshToken
           );
         }
         if (result.user) {
-          TokenStorage.setUser(result.user);
+          await TokenStorage.setUser(result.user);
         }
 
         toast.success(
@@ -78,7 +79,6 @@ const AuthForm = <T extends FieldValues>({
       }
     } catch (error) {
       toast.error("An error occurred. Please try again.");
-      console.error("Error during form submission:", error);
     } finally {
       setIsLoading(false);
     }
@@ -91,8 +91,8 @@ const AuthForm = <T extends FieldValues>({
         isSignIn ? "space-y-4" : "space-y-8"
       )}
     >
-      <form id="auth-form" onSubmit={form.handleSubmit(handleSubmit)}>
-        <FieldGroup className="gap-6">
+      <form id="auth-form" className="" onSubmit={form.handleSubmit(handleSubmit)}>
+        <FieldGroup className="gap-4">
           {!isSignIn && (
             <Controller
               name={"fullName" as Path<T>}
@@ -104,11 +104,11 @@ const AuthForm = <T extends FieldValues>({
                   </FieldLabel>
                   <Input
                     {...field}
-                    className="h-auto w-full rounded-sm border-neutral-300 py-3"
+                    className="h-auto w-full rounded-sm border-neutral-300 py-2.5"
                     id="auth-form-fullname"
                     aria-invalid={fieldState.invalid}
                     placeholder="John Doe"
-                    autoComplete="off"
+                    autoComplete="name"
                   />
                   {fieldState.invalid && (
                     <FieldError errors={[fieldState.error]} />
@@ -128,10 +128,10 @@ const AuthForm = <T extends FieldValues>({
                 <Input
                   {...field}
                   id="auth-form-email"
-                  className="h-auto w-full rounded-sm border-neutral-300 py-3"
+                  className="h-auto w-full rounded-sm border-neutral-300 py-2.5"
                   aria-invalid={fieldState.invalid}
                   placeholder="example@mail.com"
-                  autoComplete="off"
+                  autoComplete="email"
                 />
                 {fieldState.invalid && (
                   <FieldError errors={[fieldState.error]} />
@@ -139,6 +139,52 @@ const AuthForm = <T extends FieldValues>({
               </Field>
             )}
           />
+          {!isSignIn && (
+            <Controller
+              name={"phone" as Path<T>}
+              control={form.control}
+              render={({ field, fieldState }) => (
+                <Field className="gap-1.5" data-invalid={fieldState.invalid}>
+                  <FieldLabel className="text-neutral-800" htmlFor={field.name}>
+                    Phone number (optional)
+                  </FieldLabel>
+                  <Input
+                    {...field}
+                    className="h-auto w-full rounded-sm border-neutral-300 py-2.5"
+                    id="auth-form-phone"
+                    aria-invalid={fieldState.invalid}
+                    placeholder="+1234567890"
+                    autoComplete="tel"
+                    type="tel"
+                  />
+                  {fieldState.invalid && (
+                    <FieldError errors={[fieldState.error]} />
+                  )}
+                </Field>
+              )}
+            />
+          )}
+          {!isSignIn && (
+            <Controller
+              name={"role" as Path<T>}
+              control={form.control}
+              render={({ field, fieldState }) => (
+                <Field className="gap-1.5" data-invalid={fieldState.invalid}>
+                  <FieldLabel className="text-neutral-800" htmlFor={field.name}>
+                    Role
+                  </FieldLabel>
+                  <RoleDropdown
+                    field={field}
+                    fieldState={fieldState}
+                    roles={Object.values(ROLES)}
+                  />
+                  {fieldState.invalid && (
+                    <FieldError errors={[fieldState.error]} />
+                  )}
+                </Field>
+              )}
+            />
+          )}
           <Controller
             name={"password" as Path<T>}
             control={form.control}
@@ -168,7 +214,7 @@ const AuthForm = <T extends FieldValues>({
       )}
       <Field className="gap-6" orientation="vertical">
         <Button
-          className="h-auto rounded-sm py-3 hover:bg-blue-800"
+          className="h-auto rounded-sm py-4 hover:bg-blue-800"
           type="submit"
           disabled={isLoading}
           form="auth-form"

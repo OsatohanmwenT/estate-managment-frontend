@@ -28,7 +28,7 @@ export default function PasswordInput({
       <div className="relative">
         <Input
           {...field}
-          className="h-auto rounded-sm py-3 pe-9"
+          className="h-auto rounded-sm py-2.5 pe-9"
           placeholder="Password"
           id="auth-form-password"
           aria-invalid={fieldState.invalid}

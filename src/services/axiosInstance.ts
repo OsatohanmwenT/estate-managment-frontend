@@ -1,7 +1,7 @@
 import axios, { AxiosError, InternalAxiosRequestConfig } from "axios";
 import { APP_CONFIG } from "~/config";
 import { refreshAccessToken } from "~/lib/auth/tokenRefresh";
-import { TokenStorage } from "~/lib/auth/tokenStorage";
+import * as TokenStorage from "~/lib/auth/tokenStorage";
 
 export const createAxiosInstance = (
   clientUrl: string,
@@ -18,8 +18,8 @@ export const createAxiosInstance = (
 
   // Request interceptor - Add access token to requests
   instance.interceptors.request.use(
-    (config: InternalAxiosRequestConfig) => {
-      const accessToken = TokenStorage.getAccessToken();
+    async (config: InternalAxiosRequestConfig) => {
+      const accessToken = await TokenStorage.getAccessToken();
 
       if (accessToken && config.headers) {
         config.headers.Authorization = `Bearer ${accessToken}`;
@@ -36,11 +36,27 @@ export const createAxiosInstance = (
   instance.interceptors.response.use(
     (response) => response,
     async (error: AxiosError) => {
+      console.log("❌ Axios response error caught:", {
+        url: error.config?.url,
+        status: error.response?.status,
+        message: error.message,
+        hasResponse: !!error.response,
+      });
+
       const originalRequest = error.config as InternalAxiosRequestConfig & {
         _retry?: boolean;
       };
 
-      if (error.response?.status === 401 && !originalRequest._retry) {
+      const isAuthEndpoint =
+        originalRequest.url?.includes("/login") ||
+        originalRequest.url?.includes("/register") ||
+        originalRequest.url?.includes("/refresh");
+
+      if (
+        error.response?.status === 401 &&
+        !originalRequest._retry &&
+        !isAuthEndpoint
+      ) {
         originalRequest._retry = true;
 
         try {
@@ -58,6 +74,12 @@ export const createAxiosInstance = (
           }
           return Promise.reject(refreshError);
         }
+      } else if (error.response?.status === 401 && isAuthEndpoint) {
+        console.log("⚠️ 401 on auth endpoint, skipping refresh");
+      } else if (error.response?.status === 401) {
+        console.log("⚠️ 401 but already retried (_retry flag is true)");
+      } else {
+        console.log("⚠️ Not a 401 error, passing through");
       }
 
       return Promise.reject(error);

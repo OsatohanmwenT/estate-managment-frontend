@@ -1,95 +1,92 @@
+"use server";
+
 import { cookies } from "next/headers";
+import { TOKEN_KEYS, COOKIE_OPTIONS } from "./tokenKeys";
 
-export const TOKEN_KEYS = {
-  ACCESS_TOKEN: "access_token",
-  REFRESH_TOKEN: "refresh_token",
-  USER: "user",
-} as const;
+/**
+ * Store access token
+ */
+export async function setAccessToken(token: string): Promise<void> {
+  const cookieStore = await cookies();
+  cookieStore.set(TOKEN_KEYS.ACCESS_TOKEN, token, {
+    ...COOKIE_OPTIONS,
+    maxAge: 60 * 15, // 15 minutes
+  });
+}
 
-const cookieStore = await cookies();
+/**
+ * Get access token
+ */
+export async function getAccessToken(): Promise<string | null> {
+  const cookieStore = await cookies();
+  return cookieStore.get(TOKEN_KEYS.ACCESS_TOKEN)?.value || null;
+}
 
-export class TokenStorage {
-  /**
-   * Store access token
-   */
-  static setAccessToken(token: string): void {
-    if (typeof window !== "undefined") {
-      localStorage.setItem(TOKEN_KEYS.ACCESS_TOKEN, token);
-    }
-  }
+/**
+ * Store refresh token
+ */
+export async function setRefreshToken(token: string): Promise<void> {
+  const cookieStore = await cookies();
+  cookieStore.set(TOKEN_KEYS.REFRESH_TOKEN, token, {
+    ...COOKIE_OPTIONS,
+    maxAge: 60 * 60 * 24 * 7, // 7 days
+  });
+}
 
-  /**
-   * Get access token
-   */
-  static getAccessToken(): string | null {
-    if (typeof window !== "undefined") {
-      return localStorage.getItem(TOKEN_KEYS.ACCESS_TOKEN);
-    }
-    return null;
-  }
+/**
+ * Get refresh token
+ */
+export async function getRefreshToken(): Promise<string | null> {
+  const cookieStore = await cookies();
+  return cookieStore.get(TOKEN_KEYS.REFRESH_TOKEN)?.value || null;
+}
 
-  /**
-   * Store refresh token
-   */
-  static setRefreshToken(token: string): void {
-    if (typeof window !== "undefined") {
-      localStorage.setItem(TOKEN_KEYS.REFRESH_TOKEN, token);
-    }
-  }
+/**
+ * Store user data
+ */
+export async function setUser(user: any): Promise<void> {
+  const cookieStore = await cookies();
+  cookieStore.set(TOKEN_KEYS.USER, JSON.stringify(user), {
+    ...COOKIE_OPTIONS,
+    httpOnly: false, // Allow client-side access to user data
+    maxAge: 60 * 60 * 24 * 7, // 7 days
+  });
+}
 
-  /**
-   * Get refresh token
-   */
-  static getRefreshToken(): string | null {
-    if (typeof window !== "undefined") {
-      return localStorage.getItem(TOKEN_KEYS.REFRESH_TOKEN);
-    }
-    return null;
-  }
+/**
+ * Get user data
+ */
+export async function getUser(): Promise<any | null> {
+  const cookieStore = await cookies();
+  const user = cookieStore.get(TOKEN_KEYS.USER)?.value;
+  return user ? JSON.parse(user) : null;
+}
 
-  /**
-   * Store user data
-   */
-  static setUser(user: any): void {
-    if (typeof window !== "undefined") {
-      localStorage.setItem(TOKEN_KEYS.USER, JSON.stringify(user));
-    }
-  }
+/**
+ * Store both tokens at once
+ */
+export async function setTokens(
+  access_token: string,
+  refresh_token: string
+): Promise<void> {
+  await setAccessToken(access_token);
+  await setRefreshToken(refresh_token);
+}
 
-  /**
-   * Get user data
-   */
-  static getUser(): any | null {
-    if (typeof window !== "undefined") {
-      const user = localStorage.getItem(TOKEN_KEYS.USER);
-      return user ? JSON.parse(user) : null;
-    }
-    return null;
-  }
+/**
+ * Clear all auth data
+ */
+export async function clearAll(): Promise<void> {
+  const cookieStore = await cookies();
+  cookieStore.delete(TOKEN_KEYS.ACCESS_TOKEN);
+  cookieStore.delete(TOKEN_KEYS.REFRESH_TOKEN);
+  cookieStore.delete(TOKEN_KEYS.USER);
+}
 
-  /**
-   * Store both tokens at once
-   */
-  static setTokens(access_token: string, refresh_token: string): void {
-    this.setAccessToken(access_token);
-    this.setRefreshToken(refresh_token);
-  }
-
-  /**
-   * Clear all auth data
-   */
-  static clearAll(): void {
-    if (typeof window !== "undefined") {
-      localStorage.removeItem(TOKEN_KEYS.ACCESS_TOKEN);
-      localStorage.removeItem(TOKEN_KEYS.REFRESH_TOKEN);
-      localStorage.removeItem(TOKEN_KEYS.USER);
-    }
-  }
-
-  /**
-   * Check if user is authenticated (has access token)
-   */
-  static isAuthenticated(): boolean {
-    return !!this.getAccessToken();
-  }
+/**
+ * Check if user is authenticated (has access token)
+ */
+export async function isAuthenticated(): Promise<boolean> {
+  const token = await getAccessToken();
+  return !!token;
 }

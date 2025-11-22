@@ -1,7 +1,7 @@
 "use client";
 
 import React, { createContext, useContext, useEffect, useState } from "react";
-import { TokenStorage } from "~/lib/auth/tokenStorage";
+import * as TokenStorage from "~/lib/auth/tokenStorage";
 import { authService } from "~/services/authService";
 import { User } from "~/types/user";
 
@@ -29,13 +29,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const initAuth = async () => {
       try {
-        const storedUser = TokenStorage.getUser();
-        const accessToken = TokenStorage.getAccessToken();
+        const storedUser = await TokenStorage.getUser();
+        const accessToken = await TokenStorage.getAccessToken();
 
         if (storedUser && accessToken) {
           setUser(storedUser);
-
-          // Optionally verify token with backend
           try {
             const response = await authService.getProfile();
             if (response.user) {
@@ -43,7 +41,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
               TokenStorage.setUser(response.user);
             }
           } catch (error) {
-            // Token might be invalid, clear storage
             TokenStorage.clearAll();
             setUser(null);
           }

@@ -4,7 +4,7 @@
  */
 
 import { refreshService } from "~/services/refreshService";
-import { TokenStorage } from "./tokenStorage";
+import * as TokenStorage from "./tokenStorage";
 
 let isRefreshing = false;
 let refreshSubscribers: ((token: string) => void)[] = [];
@@ -28,10 +28,10 @@ function onTokenRefreshed(token: string): void {
  * Refresh the access token using refresh token
  */
 export async function refreshAccessToken(): Promise<string | null> {
-  const refreshToken = TokenStorage.getRefreshToken();
+  const refreshToken = await TokenStorage.getRefreshToken();
 
   if (!refreshToken) {
-    TokenStorage.clearAll();
+    await TokenStorage.clearAll();
     return null;
   }
 
@@ -51,7 +51,7 @@ export async function refreshAccessToken(): Promise<string | null> {
 
     const { accessToken, refreshToken: newRefreshToken } = response.tokens;
 
-    TokenStorage.setTokens(accessToken, newRefreshToken);
+    await TokenStorage.setTokens(accessToken, newRefreshToken);
 
     onTokenRefreshed(accessToken);
 
@@ -59,7 +59,7 @@ export async function refreshAccessToken(): Promise<string | null> {
   } catch (error) {
     console.error("Token refresh failed:", error);
 
-    TokenStorage.clearAll();
+    await TokenStorage.clearAll();
 
     if (typeof window !== "undefined") {
       window.location.href = "/sign-in";
@@ -89,7 +89,7 @@ export function isTokenExpired(token: string): boolean {
  * Get valid access token (refresh if needed)
  */
 export async function getValidAccessToken(): Promise<string | null> {
-  const accessToken = TokenStorage.getAccessToken();
+  const accessToken = await TokenStorage.getAccessToken();
 
   if (!accessToken) {
     return null;

@@ -9,10 +9,10 @@ const refreshApi = axios.create({
 class RefreshService {
   async refreshAccessToken(refreshToken: string) {
     try {
-      const response = await refreshApi.post("/refresh-token", {
+      const response = await refreshApi.post("/refresh", {
         refreshToken,
       });
-      return response.data;
+      return response.data.data;
     } catch (e) {
       if (e instanceof AxiosError) {
         throw new Error(e.response?.data?.message || e.message);

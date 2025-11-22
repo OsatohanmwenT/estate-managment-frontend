@@ -2,6 +2,8 @@
 
 import { authService } from "~/services/authService";
 import { SignInRequest, SignUpRequest } from "~/types/auth";
+import { User } from "~/types/user";
+import * as TokenStorage from "../auth/tokenStorage";
 
 export const loginUser = async ({
   email,
@@ -9,11 +11,16 @@ export const loginUser = async ({
 }: SignInRequest): Promise<{
   success: boolean;
   error?: string;
-  user?: any;
+  user?: User;
   tokens?: { accessToken: string; refreshToken: string };
 }> => {
   try {
     const response = await authService.login({ email, password });
+
+    // Store tokens and user in server-side cookies
+    await TokenStorage.setTokens(response.accessToken, response.refreshToken);
+    await TokenStorage.setUser(response.user);
+
     return {
       success: true,
       user: response.user,
@@ -30,7 +37,11 @@ export const loginUser = async ({
 export const registerUser = async (data: SignUpRequest) => {
   try {
     const response = await authService.signUp(data);
-    console.log("Registration response:", response);
+
+    // Store tokens and user in server-side cookies
+    await TokenStorage.setTokens(response.accessToken, response.refreshToken);
+    await TokenStorage.setUser(response.user);
+
     return {
       success: true,
       user: response.user,
@@ -50,6 +61,7 @@ export const logoutUser = async (): Promise<{
 }> => {
   try {
     await authService.logout();
+    await TokenStorage.clearAll();
     return { success: true };
   } catch (error: any) {
     console.error("Error during logout:", error);
@@ -57,13 +69,12 @@ export const logoutUser = async (): Promise<{
   }
 };
 
-export const getCurrentUserAction = async (
-  token: string
-): Promise<
-  { success: true; user: any } | { success: false; error: string }
+export const getCurrentUserAction = async (): Promise<
+  { success: true; user: User } | { success: false; error: string }
 > => {
   try {
     const response = await authService.getProfile();
+    await TokenStorage.setUser(response.user);
     return { success: true, user: response.user };
   } catch (error: any) {
     return { success: false, error: error.message || "Failed to get user" };
